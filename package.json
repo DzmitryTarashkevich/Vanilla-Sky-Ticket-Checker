@@ -1,0 +1,31 @@
+{
+  "name": "vanilla-sky-ticket-checker",
+  "version": "1.0.0",
+  "description": "Track flight ticket availability for Vanilla Sky, a Georgian domestic airline — web dashboard and CLI",
+  "scripts": {
+    "start": "node src/web.js",
+    "cli": "node src/cli.js",
+    "dev": "nodemon src/web.js",
+    "test": "node test/run-tests.js"
+  },
+  "keywords": [
+    "vanilla-sky",
+    "ticket-checker",
+    "georgia"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "commander": "^11.1.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.3",
+    "node-fetch": "^2.6.7",
+    "punycode": "^2.3.1",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

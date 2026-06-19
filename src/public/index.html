@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vanilla Sky Ticket Checker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container py-3">
+
+        <!-- ===================== DASHBOARD VIEW ===================== -->
+        <section id="dashboard-view">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">Vanilla Sky Ticket Checker</h1>
+                <div class="d-flex gap-2">
+                    <a href="https://ticket.vanillasky.ge/en/node/51" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary">📅 Full schedule &amp; rules ↗</a>
+                    <button id="add-route-btn" class="btn btn-primary">+ Watch a new route</button>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary" type="button" id="dashboard-menu-btn" data-bs-toggle="dropdown" aria-expanded="false">⋯</button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dashboard-menu-btn">
+                            <li><button class="dropdown-item" id="refresh-routes-btn" type="button">Refresh all routes from airline</button></li>
+                            <li><button class="dropdown-item" id="cleanup-btn" type="button">Clean up past dates</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- progress block for dashboard-level operations (refresh routes / cleanup) -->
+            <div id="dashboard-progress" class="card border-info mb-3 d-none" role="status">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span id="refresh-phase-label" class="small fw-semibold">Starting…</span>
+                        <span id="refresh-eta" class="small text-muted"></span>
+                    </div>
+                    <div class="progress" style="height: 20px;">
+                        <div id="refresh-bar" class="progress-bar progress-bar-striped progress-bar-animated"
+                             role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div id="refresh-current" class="small text-muted mt-1"></div>
+                </div>
+            </div>
+
+            <!-- shown if the server can't be reached on load (instead of stuck skeletons) -->
+            <div id="dashboard-error" class="alert alert-danger d-none" role="alert">
+                Couldn't reach the server. Make sure it's running (<code>npm start</code>), then
+                <button class="btn btn-sm btn-outline-danger ms-1" id="dashboard-retry-btn" type="button">Retry</button>.
+            </div>
+
+            <!-- Schedule horizon info. Hidden until a horizon is known (no flash on cold DB). -->
+            <div id="schedule-horizon" class="alert alert-light border d-none mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <span class="me-1">🗓️</span>
+                        <strong>Booking open through <span id="horizon-date">—</span></strong>
+                        <span class="text-muted">· the furthest date the airline currently sells, across all routes. A specific route may end sooner if it flies less often.</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" id="horizon-refresh-btn" type="button">↻ Refresh</button>
+                        <button class="btn btn-sm btn-link p-0" id="horizon-toggle-btn" type="button" data-bs-toggle="collapse" data-bs-target="#horizon-details">When do new tickets appear?</button>
+                    </div>
+                </div>
+                <div class="collapse mt-2" id="horizon-details">
+                    <hr class="my-2">
+                    <p class="small mb-2">
+                        New tickets are released in batches and the timing is <strong>unpredictable</strong> — there's no fixed schedule.
+                        In practice, the next month tends to open up <strong>around the middle of the current month</strong>, but this varies.
+                        Airline support won't give an exact date either.
+                    </p>
+                    <p class="small mb-0">
+                        The most reliable way to catch a new batch is to <strong>set up a notification bot</strong> that polls your target date
+                        and pings you the moment seats appear. See <code>check_date.sh</code> in the project — set <code>TARGET_DATE</code>,
+                        define a <code>tg_notify</code> function for Telegram, and run it on a schedule (e.g. cron).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Route cards grid. Starts with skeleton placeholders (instant, no network). -->
+            <div id="route-cards" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                <div class="col route-card-skeleton">
+                    <div class="card route-card placeholder-glow">
+                        <div class="card-body">
+                            <h5 class="card-title placeholder col-7"></h5>
+                            <p class="placeholder col-9"></p>
+                            <div class="mini-strip mb-2"></div>
+                            <p class="placeholder col-5 mb-0"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col route-card-skeleton">
+                    <div class="card route-card placeholder-glow">
+                        <div class="card-body">
+                            <h5 class="card-title placeholder col-6"></h5>
+                            <p class="placeholder col-8"></p>
+                            <div class="mini-strip mb-2"></div>
+                            <p class="placeholder col-5 mb-0"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col route-card-skeleton">
+                    <div class="card route-card placeholder-glow">
+                        <div class="card-body">
+                            <h5 class="card-title placeholder col-7"></h5>
+                            <p class="placeholder col-9"></p>
+                            <div class="mini-strip mb-2"></div>
+                            <p class="placeholder col-4 mb-0"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty state (no checked routes yet). Toggled synchronously from /api/dashboard. -->
+            <div id="dashboard-empty" class="text-center py-5 d-none">
+                <h2 class="h4 text-muted">No routes watched yet</h2>
+                <p class="text-muted mb-4">Pick a route and check ticket availability to start monitoring it.</p>
+                <button class="btn btn-primary btn-lg" id="empty-add-route-btn">+ Watch a new route</button>
+                <div class="mt-3">
+                    <button class="btn btn-link btn-sm text-muted" id="empty-preload-btn">or preload all Georgian routes (slow)</button>
+                </div>
+                <p class="text-muted small mt-4 mb-0">
+                    Not sure which routes exist? See the
+                    <a href="https://ticket.vanillasky.ge/en/node/51" target="_blank" rel="noopener noreferrer">official schedule &amp; rules ↗</a>.
+                </p>
+            </div>
+        </section>
+
+        <!-- ===================== ROUTE DETAIL VIEW ===================== -->
+        <section id="route-view" class="d-none">
+            <button id="back-to-dashboard" class="btn btn-link px-0 mb-2">← All routes</button>
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <h2 id="route-view-title" class="h4 mb-0"></h2>
+                <small id="route-view-freshness" class="text-muted"></small>
+            </div>
+
+            <form id="checkForm" class="my-3">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="startDate" class="form-label">Start Date</label>
+                        <input type="date" id="startDate" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="endDate" class="form-label">End Date (Optional)</label>
+                        <input type="date" id="endDate" class="form-control">
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="checkReturn">
+                    <label class="form-check-label" for="checkReturn">Check Return Flights</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Check Mode</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="checkMode" id="modeAvailability" value="availability" checked>
+                        <label class="form-check-label" for="modeAvailability">Check Availability (fastest, checks for 1 ticket)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="checkMode" id="modeFindMax" value="find_max">
+                        <label class="form-check-label" for="modeFindMax">Find Maximum Available Tickets (binary search)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="checkMode" id="modeExactAmount" value="exact_amount">
+                        <label class="form-check-label" for="modeExactAmount">Check for Exact Amount</label>
+                        <div class="ms-4 mt-2" id="exactAmountContainer">
+                            <label for="exactAmount" class="form-label">Number of tickets:</label>
+                            <input type="number" class="form-control" id="exactAmount" min="1" max="30" value="2">
+                            <small class="form-text text-muted">
+                                Will check if the specified number is available. If not, will still show dates with fewer tickets.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center">
+                    <button type="submit" class="btn btn-primary" id="check-tickets-btn" style="min-width: 200px;">Check Tickets Availability</button>
+                    <div class="progress ms-2" style="flex-grow: 1; height: 38px; position: relative;">
+                        <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated"
+                             role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%;">
+                        </div>
+                        <div class="position-absolute top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center">
+                            <span id="progress-info" class="text-dark"></span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div id="schedule-container" class="progress-container mt-2">
+                <div id="calendars-container" class="row">
+                    <div id="forward-calendar-container" class="col-12 col-md-6">
+                        <h5 class="mb-2">
+                            <span id="forward-route"></span>
+                            <span id="schedule-loading-indicator" class="loading-indicator ms-2 d-none"></span>
+                        </h5>
+                        <div class="calendar-container">
+                            <div id="forward-calendar-header" class="calendar-header"></div>
+                            <div id="progress-log"></div>
+                        </div>
+                    </div>
+                    <div id="return-calendar-container" class="col-12 col-md-6 return-hidden">
+                        <h5 class="mb-2">
+                            <span id="return-route"></span>
+                            <span id="return-schedule-loading-indicator" class="loading-indicator ms-2 d-none"></span>
+                        </h5>
+                        <div class="calendar-container">
+                            <div id="return-calendar-header" class="calendar-header"></div>
+                            <div id="return-progress-log"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Section -->
+            <div id="booking-section" class="booking-section mt-4 hidden">
+                <h4>Flight Booking</h4>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h5>Selected Flights</h5>
+                        <div id="selected-forward-flight" class="selected-flight-empty">
+                            No forward flight selected
+                        </div>
+                        <div id="selected-return-flight" class="selected-flight-empty d-none">
+                            No return flight selected
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Passengers</h5>
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="d-flex align-items-center">
+                                <label for="adultCount" class="form-label mb-0 me-2">Adults:</label>
+                                <input type="number" class="form-control" id="adultCount" min="1" max="20" value="1" style="width: 60px;">
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <label for="childCount" class="form-label mb-0 me-2" data-bs-toggle="tooltip" data-bs-title="2-12 years">Children: <small style="color: #6c757d;">ⓘ</small></label>
+                                <input type="number" class="form-control" id="childCount" min="0" max="10" value="0" style="width: 60px;">
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <label for="infantCount" class="form-label mb-0 me-2" data-bs-toggle="tooltip" data-bs-title="under 2 years">Infants: <small style="color: #6c757d;">ⓘ</small></label>
+                                <input type="number" class="form-control" id="infantCount" min="0" max="5" value="0" style="width: 60px;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <div id="booking-warning" class="alert alert-warning mb-3 d-none">
+                        <strong>Note:</strong> You have selected flights without confirmed tickets.
+                        Booking may not be available for these flights.
+                    </div>
+                    <button id="go-to-booking-btn" class="btn btn-primary btn-lg">Go to Booking</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ===================== ADD ROUTE MODAL ===================== -->
+    <div class="modal fade" id="add-route-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Watch a new route</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label for="departure" class="form-label">From</label>
+                            <select id="departure" class="form-select" required>
+                                <option value="" selected disabled>Select departure city</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="arrival" class="form-label">To</label>
+                            <select id="arrival" class="form-select" required>
+                                <option value="" selected disabled>Select a From city first</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="modal-open-route-btn" disabled>Open route</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <template id="calendar-cell-template">
+        <td class="calendar-cell">
+            <div class="calendar-cell-content">
+                <div class="calendar-date"></div>
+                <div class="calendar-status"></div>
+            </div>
+        </td>
+    </template>
+
+    <template id="month-calendar-template">
+        <div class="month-calendar">
+            <div class="month-header"></div>
+            <table class="calendar-table">
+                <thead>
+                    <tr>
+                        <th class="calendar-weekday">Mon</th>
+                        <th class="calendar-weekday">Tue</th>
+                        <th class="calendar-weekday">Wed</th>
+                        <th class="calendar-weekday">Thu</th>
+                        <th class="calendar-weekday">Fri</th>
+                        <th class="calendar-weekday">Sat</th>
+                        <th class="calendar-weekday">Sun</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </template>
+
+    <template id="route-card-template">
+        <div class="col">
+            <div class="card route-card h-100" role="button">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h5 class="card-title route-card-title mb-1"></h5>
+                        <span class="badge card-chip"></span>
+                    </div>
+                    <p class="card-text route-card-summary text-muted mb-1"></p>
+                    <p class="card-text route-card-delta small mb-2"></p>
+                    <div class="mini-strip mb-2"></div>
+                    <p class="card-text route-card-horizon small text-muted mb-2"></p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="freshness text-muted"></small>
+                        <span class="btn btn-sm btn-outline-primary route-card-open">Open</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

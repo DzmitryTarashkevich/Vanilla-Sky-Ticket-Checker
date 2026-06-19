@@ -1,0 +1,360 @@
+body {
+    padding: 20px;
+    background-color: #f5f5f5;
+    color: #212529;
+}
+.container {
+    max-width: 1200px;
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+}
+h1 {
+    color: #0d6efd;
+    margin-bottom: 30px;
+}
+.progress-container {
+    margin: 20px 0;
+}
+.results-container {
+    margin-top: 30px;
+}
+.hidden {
+    display: none;
+}
+.flight-item, .booking-section {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    background-color: #f8f9fa;
+}
+.flight-item {
+    margin-bottom: 20px;
+    padding: 15px;
+    border-radius: 5px;
+}
+.flight-item .booking-link {
+    margin-top: 10px;
+}
+.route-info {
+    font-weight: bold;
+    font-size: 1.2em;
+}
+.loading-indicator {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+    border: 0.2em solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spinner-border .75s linear infinite;
+}
+.date-row {
+    cursor: pointer;
+}
+.date-row:hover {
+    background-color: #f8f9fa;
+}
+.date-row.selected {
+    background-color: #e2f0ff;
+}
+/* Booking Section */
+.booking-section {
+    margin-top: 30px;
+    padding: 20px;
+}
+.booking-section h4 {
+    color: #0d6efd;
+    margin-bottom: 20px;
+}
+.booking-info {
+    margin-bottom: 15px;
+}
+.selected-flight {
+    padding: 10px;
+    background-color: #e2f0ff;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+.selected-flight-empty {
+    padding: 10px;
+    background-color: #f5f5f5;
+    border-radius: 5px;
+    margin-bottom: 10px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* Calendar */
+.calendar-container {
+    margin-bottom: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.calendar-header, .month-header {
+    background-color: #f8f9fa;
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+    border-bottom: 1px solid #dee2e6;
+}
+.month-calendar {
+    margin-bottom: 20px;
+}
+#forward-calendar-container {
+    padding-right: 15px;
+}
+#return-calendar-container {
+    padding-left: 15px;
+}
+.calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #dee2e6;
+}
+.calendar-weekday {
+    padding: 10px 6px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 12px;
+    background-color: #e9ecef;
+    border: 1px solid #dee2e6;
+}
+.calendar-cell {
+    border: 1px solid #dee2e6;
+    padding: 6px;
+    background-color: #fff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-height: 80px;
+    width: 14.28%; /* 100% / 7 days */
+    vertical-align: top;
+    position: relative;
+}
+.calendar-cell-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 74px; /* min-height - padding */
+}
+.calendar-cell.other-month {
+    background-color: #f8f9fa;
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.calendar-cell.today {
+    background-color: #fff3cd;
+}
+.calendar-cell:hover:not(.other-month):not(.empty) {
+    background-color: #e2f0ff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    transform: translateY(-1px);
+}
+.calendar-cell.selected {
+    box-shadow: 0 0 0 2px #0d6efd inset, 0 4px 8px rgba(13, 110, 253, 0.3);
+    transform: translateY(-1px);
+}
+.calendar-cell.has-tickets:not(.other-month),
+.calendar-cell.no-tickets:not(.other-month),
+.calendar-cell.checking:not(.other-month) {
+    border-left-width: 3px;
+    border-left-style: solid;
+}
+/* Scheduled flight that has not been checked yet — dashed border cues "click Check" */
+.calendar-cell.flight-cell:not(.has-tickets):not(.no-tickets):not(.checking) {
+    border-left: 3px dashed #adb5bd;
+}
+.calendar-cell.flight-cell:not(.has-tickets):not(.no-tickets):not(.checking) .calendar-status {
+    color: #6c757d;
+    font-style: italic;
+}
+.calendar-cell.no-tickets:not(.other-month) {
+    background-color: #ffeaea;
+    border-left-color: #dc3545;
+}
+.calendar-cell.has-tickets:not(.other-month) {
+    background-color: #e8f5e8;
+    border-left-color: #28a745;
+}
+.calendar-cell.checking {
+    background-color: #fff3cd;
+    border-left-color: #ffc107;
+}
+.calendar-cell.empty {
+    background-color: #f8f9fa;
+    cursor: not-allowed;
+    color: #6c757d;
+}
+.calendar-date {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 14px;
+    color: #6c757d;
+}
+.calendar-status {
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.2;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-weight: 300;
+}
+.calendar-time {
+    font-size: 13px;
+    text-align: center;
+    margin-top: 2px;
+    font-weight: 600;
+}
+
+.calendar-last-update {
+    font-size: 0.7em;
+    color: #999;
+    margin-top: 2px;
+    font-style: italic;
+}
+
+.calendar-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    color: #6c757d;
+}
+
+/* Mobile Devices */
+@media (max-width: 768px) {
+    .calendar-cell {
+        min-height: 60px;
+        padding: 4px;
+    }
+    .calendar-cell-content {
+        min-height: 52px;
+    }
+    .calendar-date {
+        font-size: 12px;
+    }
+    .calendar-status,
+    .calendar-time {
+        font-size: 11px;
+        font-weight: 300;
+    }
+    .calendar-weekday {
+        padding: 8px 4px;
+        font-size: 10px;
+    }
+    #forward-calendar-container,
+    #return-calendar-container {
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+    }
+}
+
+/* Flight Cells */
+.calendar-cell.flight-cell {
+    cursor: pointer;
+}
+.calendar-cell.flight-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.ticket-info {
+    margin-top: 4px;
+}
+.refresh-btn {
+    cursor: pointer;
+    color: #0d6efd;
+    font-weight: bold;
+    user-select: none;
+    opacity: 0.6;
+}
+.refresh-btn:hover {
+    opacity: 1;
+}
+
+/* ===================== DASHBOARD CARDS ===================== */
+/* Fixed height so skeleton → real-card swap causes zero layout shift */
+.route-card {
+    min-height: 180px;
+    transition: box-shadow 0.15s ease;
+}
+.route-card[role="button"]:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.route-card-title {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 70%;
+}
+.route-card-summary {
+    font-size: 0.85rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.4em;
+}
+.route-card-delta {
+    font-weight: 600;
+}
+
+/* Availability chip — three mutually-exclusive states */
+.card-chip {
+    flex-shrink: 0;
+}
+.card-chip--available {
+    background-color: #28a745;
+    color: #fff;
+}
+.card-chip--empty {
+    background-color: #adb5bd;
+    color: #fff;
+}
+.card-chip--unchecked {
+    background-color: #e9ecef;
+    color: #6c757d;
+}
+
+/* Freshness line — separate axis from availability */
+.freshness.stale {
+    color: #d39e00 !important;
+}
+
+/* Mini-strip: one tiny cell per scheduled date (next 60 days) */
+.mini-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    min-height: 14px;
+}
+.mini-cell {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background-color: #e9ecef;
+}
+.mini-cell.mini-has { background-color: #28a745; }
+.mini-cell.mini-no { background-color: #dc3545; }
+.mini-cell.mini-unchecked { background-color: #ced4da; }
+
+/* Skeleton cards sized identically to real cards */
+.route-card-skeleton .route-card {
+    min-height: 180px;
+}
+
+/* Return calendar visibility toggle without column-class mutation (no shift) */
+.return-hidden {
+    visibility: hidden;
+}
+.return-hidden * {
+    visibility: hidden;
+}
