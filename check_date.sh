@@ -26,11 +26,11 @@
 TARGET_DATE="${TARGET_DATE:-2026-09-01}"   # Override via env: TARGET_DATE=... ./check_date.sh
 SLEEP_TIME="${SLEEP_TIME:-600}"            # Seconds between checks (default: 10 min)
 
-# Routes to monitor: "departure_id:arrival_id:label"
-# City IDs: Tbilisi=1, Ambrolauri=2, Batumi=4, Kutaisi=5, Mestia=6, Natakhtari=7, Aktau=8
+# Routes to monitor: "departure:arrival"
+# Cities are given by name: Tbilisi, Ambrolauri, Batumi, Kutaisi, Mestia, Natakhtari, Aktau
 ROUTES=(
-    "6:5:Mestia-Kutaisi"
-    "6:7:Mestia-Natakhtari"
+    "Mestia:Kutaisi"
+    "Mestia:Natakhtari"
 )
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -45,8 +45,8 @@ echo "Starting ticket availability checker"
 echo "Target date: ${TARGET_DATE}"
 echo "Routes:"
 for route in "${ROUTES[@]}"; do
-    IFS=':' read -r dep arr name <<< "$route"
-    echo "  - ${name} (${dep} → ${arr})"
+    IFS=':' read -r dep arr <<< "$route"
+    echo "  - ${dep} → ${arr}"
 done
 echo "Check interval: ${SLEEP_TIME} seconds"
 echo "Press Ctrl+C to stop"
@@ -56,7 +56,8 @@ while true; do
     FOUND_COUNT=0
 
     for route in "${ROUTES[@]}"; do
-        IFS=':' read -r dep arr name <<< "$route"
+        IFS=':' read -r dep arr <<< "$route"
+        name="${dep} → ${arr}"
 
         OUTPUT=$(node src/cli.js -d ${dep} -a ${arr} -s ${TARGET_DATE} -q 2>&1)
 

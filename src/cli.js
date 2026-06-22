@@ -2,6 +2,7 @@
 
 const { program } = require('commander');
 const TicketChecker = require('./ticketChecker');
+const { CITIES, CITY_NAMES } = require('./constants');
 
 // Suppress the punycode deprecation warning
 process.noDeprecation = true;
@@ -9,32 +10,58 @@ process.noDeprecation = true;
 program
   .version('1.0.0')
   .description('Check Vanilla Sky ticket availability')
-  .option('-d, --departure <id>', 'Departure city ID')
-  .option('-a, --arrival <id>', 'Arrival city ID')
+  .option('-d, --departure <city>', 'Departure city name or ID')
+  .option('-a, --arrival <city>', 'Arrival city name or ID')
   .option('-s, --start-date <date>', 'Start date (YYYY-MM-DD)')
   .option('-e, --end-date <date>', 'End date (YYYY-MM-DD)')
   .option('-r, --check-return', 'Check return flights too')
   .option('-q, --check-quantity', 'Check maximum quantity of available tickets')
   .option('-l, --list-cities', 'List available cities')
-  .option('-cd, --check-destinations <id>', 'Check available destinations from a city')
-  .option('-cf, --check-flights <ids>', 'Check flight schedule (format: departureId,arrivalId)');
+  .option('-cd, --check-destinations <city>', 'Check available destinations from a city (name or ID)')
+  .option('-cf, --check-flights <cities>', 'Check flight schedule (format: departure,arrival — names or IDs)');
 
 program.parse(process.argv);
 
 const options = program.opts();
 
+/**
+ * Resolve a user-supplied city (name or ID) to its numeric city ID.
+ * Names are matched case-insensitively and trimmed. Numeric IDs that are
+ * already valid are returned as-is for backwards compatibility.
+ * Throws a friendly error for unknown cities.
+ */
+function resolveCity(input) {
+  const value = String(input).trim();
+  if (CITY_NAMES[value]) {
+    return value;
+  }
+  const match = Object.keys(CITIES).find(
+    name => name.toLowerCase() === value.toLowerCase()
+  );
+  if (match) {
+    return CITIES[match];
+  }
+  throw new Error(`Unknown city: "${input}". Run with -l to see available cities.`);
+}
+
 async function main() {
   if (options.listCities) {
     const cities = TicketChecker.getCities();
     console.log('\nAvailable cities:');
-    for (const [name, id] of Object.entries(cities)) {
-      console.log(`  ${name}: ${id}`);
+    for (const name of Object.keys(cities)) {
+      console.log(`  ${name}`);
     }
     return;
   }
 
   if (options.checkDestinations) {
-    const departureId = options.checkDestinations;
+    let departureId;
+    try {
+      departureId = resolveCity(options.checkDestinations);
+    } catch (error) {
+      console.error(`\nError: ${error.message}`);
+      return;
+    }
     const checker = new TicketChecker();
     try {
       const destinations = await checker.checkDestinations(departureId);
@@ -47,9 +74,17 @@ async function main() {
   }
 
   if (options.checkFlights) {
-    const [departureId, arrivalId] = options.checkFlights.split(',');
-    if (!departureId || !arrivalId) {
-      console.error('Error: Please provide both departure and arrival IDs separated by a comma');
+    const [departureInput, arrivalInput] = options.checkFlights.split(',');
+    if (!departureInput || !arrivalInput) {
+      console.error('Error: Please provide both departure and arrival cities separated by a comma');
+      return;
+    }
+    let departureId, arrivalId;
+    try {
+      departureId = resolveCity(departureInput);
+      arrivalId = resolveCity(arrivalInput);
+    } catch (error) {
+      console.error(`\nError: ${error.message}`);
       return;
     }
     const checker = new TicketChecker();
@@ -76,10 +111,19 @@ async function main() {
     console.error('\nError: Invalid date format. Please use YYYY-MM-DD');
     return;
   }
-  
+
+  let departure, arrival;
+  try {
+    departure = resolveCity(options.departure);
+    arrival = resolveCity(options.arrival);
+  } catch (error) {
+    console.error(`\nError: ${error.message}`);
+    return;
+  }
+
   const checker = new TicketChecker({
-    departure: options.departure,
-    arrival: options.arrival,
+    departure,
+    arrival,
     startDate,
     endDate,
     checkReturn: options.checkReturn,

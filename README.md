@@ -11,7 +11,7 @@ A Node.js tool to monitor ticket availability for [Vanilla Sky](https://ticket.v
 - Find the maximum number of available tickets (binary search)
 - Track availability over time in a local SQLite database
 - **Schedule horizon** — see how far ahead the airline currently sells tickets, both globally and per route
-- Shareable URL bookmarks for individual routes (e.g. `#/route/5-6`)
+- Shareable URL bookmarks for individual routes (generated automatically when you open a route)
 - CLI for scripting and automation
 - Example shell script for periodic monitoring with Telegram notifications
 
@@ -41,7 +41,7 @@ The web UI is a **monitoring dashboard**:
 
 - The landing page shows a card for each route, with its last-known availability, a 60-day mini-strip, and a "+N since last visit" delta. Well-known routes show up right away as "Awaiting first check" placeholders (even on a fresh install); routes you've actually checked are sorted to the top with live data.
 - **+ Watch a new route** opens a dialog to pick a From/To city; confirming opens that route's detail view.
-- The **route detail view** has the date-range form, check modes, the calendar, and live progress (SSE). Run a check here and the cards update. Individual routes are bookmarkable via the URL hash (e.g. `#/route/5-6`).
+- The **route detail view** has the date-range form, check modes, the calendar, and live progress (SSE). Run a check here and the cards update. Individual routes are bookmarkable — the URL updates automatically as you navigate.
 - A **schedule-horizon** banner shows the furthest date the airline currently sells across all routes; each route card also shows its own last flight date (which can be earlier if the route flies less often).
 - The **⋯** menu refreshes all routes from the airline or cleans up past dates. A link to the airline's official schedule is in the header.
 
@@ -51,42 +51,38 @@ The port can be changed via the `PORT` environment variable (see `.env.example`)
 
 ## CLI
 
+Cities are given by **name** (case-insensitive).
+
 ```bash
 # Check availability for a single date
-node src/cli.js -d 5 -a 6 -s "2026-07-15"
+node src/cli.js -d Kutaisi -a Mestia -s "2026-07-15"
 
 # Check a date range
-node src/cli.js -d 5 -a 6 -s "2026-07-01" -e "2026-07-31"
+node src/cli.js -d Kutaisi -a Mestia -s "2026-07-01" -e "2026-07-31"
 
 # Include return flights
-node src/cli.js -d 5 -a 6 -s "2026-07-01" -e "2026-07-31" -r
+node src/cli.js -d Kutaisi -a Mestia -s "2026-07-01" -e "2026-07-31" -r
 
 # Find the maximum number of available tickets
-node src/cli.js -d 5 -a 6 -s "2026-07-15" -q
+node src/cli.js -d Kutaisi -a Mestia -s "2026-07-15" -q
 
-# List all city IDs
+# List all available cities
 node src/cli.js -l
 
 # Check available destinations from a city
-node src/cli.js -cd 5
+node src/cli.js -cd Kutaisi
 
 # Check the flight schedule for a route
-node src/cli.js -cf "5,6"
+node src/cli.js -cf "Kutaisi,Mestia"
 ```
 
 All options: `node src/cli.js --help`
 
-## City IDs
+## Cities
 
-| City        | ID |
-|-------------|----|
-| Tbilisi     | 1  |
-| Ambrolauri  | 2  |
-| Batumi      | 4  |
-| Kutaisi     | 5  |
-| Mestia      | 6  |
-| Natakhtari  | 7  |
-| Aktau       | 8  |
+Tbilisi, Ambrolauri, Batumi, Kutaisi, Mestia, Natakhtari, Aktau
+
+(Run `node src/cli.js -l` for the current list.)
 
 ## Periodic Monitoring (check_date.sh)
 
